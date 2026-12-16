@@ -1,0 +1,14 @@
+/node_modules
+
+# dotenv
+.env
+.env.*
+!.env.example
+
+# build
+/build
+/dist
+
+# Logs
+logs
+*.log
