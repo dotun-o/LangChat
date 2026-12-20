@@ -1,27 +1,41 @@
 import { tool } from "langchain";
 import * as z from "zod";
 
-export const getWeather = tool(
-  async ({ city }) => {
-    // Example placeholder for an external API call
-    const weatherData = {
-      Atlanta: {
-        temperature: 72,
-        conditions: "Sunny",
-      },
-      London: {
-        temperature: 58,
-        conditions: "Cloudy",
-      },
-    };
-
-    return weatherData[city] ?? { error: "City not found" };
-  },
+export const checkWikipedia = tool(
   {
-    name: "get_weather",
-    description: "Get the current weather for a specified city.",
+    name: "check_wikipedia",
+    description: "Get latest information about the subject matter",
     schema: z.object({
-      city: z.string().describe("City name"),
+      subject: z.string().describe("Subject matter"),
     })
+  },
+  async({ subject }) => {
+    const url = new URL(process.env.WIKIPEDIA_QUERY_URL);
+    url.search = new URLSearchParams({
+      action: "query",
+      list: "search",
+      srsearch: subject,
+      srlimit: "5",
+      format: "json",
+      origin: window.location.origin
+    });
+
+    const headers = { "User-Agent": "LangChainApp/1.0 (contact: email@dotun.me)" }
+
+    try {
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data.query.search;
+    }
+    catch(e) {
+      console.log(e.message);
+
+      return { message: "An error occured while using the Wikipedia search tool"}
+    }
   }
-);
+)
