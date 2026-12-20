@@ -1,37 +1,34 @@
 import { createAgent } from "langchain";
 import  { StringOutputParser } from "@langchain/core/output_parsers";
 
-import { defaultTemplate as prompt } from "../utils/templates.js";
+import { conversationPrompt } from "../utils/templates.js";
 
 export class ConversationManager {
   chain = null;
   agent = null;
-  messages = [];
+  messages = [{ role: "system", content: "You are a helpful AI assistant." }];
+  errorMessage = ""
 
   constructor(model, tools = []) {
     this.agent = createAgent({
       model,
       tools,
-      systemPrompt: ""
-
+      systemPrompt: this.messages[0].content
     });
   }
 
   async ask(query) {
+    this.errorMessage = "";
+    this.messages.push({ role: "user", content: query });
+
     try {
-      this.messages.push({ role: "user", content: query });
-      
       const result = await this.agent.invoke({ messages: this.messages });
       const latestMessage = result.messages.at(-1);
 
-      this.messages.push(latestMessage);
-  
-      return latestMessage.content;
+      this.messages.push({ role: "assistant", content: latestMessage.content });
     }
     catch(e) {
-      console.log(e.message);
-
-      return { content: "An error occured while asking the model. Please try again." }
+      this.errorMessage = "An error occured while asking the model. Please try again.";
     }
   }
 }
